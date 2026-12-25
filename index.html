@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>J.A.R.V.I.S.</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Orbitron / Michroma for crisp wide futuristic title, Heebo for Hebrew -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500&family=Michroma&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* === צבעי ליבה בהתאם לתמונת ההשראה === */
+        :root {
+            --bg-deep: #02060a;
+            --cyan: #38e8ff;
+            --sky: #0088cc;
+            --white-core: #ffffff;
+            --amber: #ffcc00;
+            --listening-tint: #2dffb3;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-deep);
+            color: #e8faff;
+            font-family: 'Heebo', sans-serif;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* === רקע שרטוטים טכניים עמומים בסגנון Blueprint הולוגרפי === */
+        .blueprint-bg {
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 50% 46%, rgba(0, 136, 204, 0.22) 0%, rgba(2, 16, 26, 0.86) 44%, #02060a 80%),
+                linear-gradient(rgba(56, 232, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 232, 255, 0.035) 1px, transparent 1px),
+                linear-gradient(rgba(56, 232, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 232, 255, 0.015) 1px, transparent 1px);
+            background-size: 100% 100%, 84px 84px, 84px 84px, 21px 21px, 21px 21px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* שרטוטי מיקרו עמומים ברקע */
+        .schematic-svg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.22;
+        }
+
+        /* === מעטפת הליבה המרכזית === */
+        .core-stage {
+            position: relative;
+            width: min(86vw, 430px);
+            height: min(86vw, 430px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.25s ease;
+            z-index: 10;
+        }
+
+        .core-stage:active {
+            transform: scale(0.975);
+        }
+
+        .core-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            filter: drop-shadow(0 0 18px rgba(56, 232, 255, 0.28));
+            transition: filter 0.4s ease;
+        }
+
+        /* כותרת J.A.R.V.I.S. במרכז */
+        .jarvis-title {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Michroma', 'Orbitron', sans-serif;
+            font-size: clamp(1.15rem, 4.7vw, 1.85rem);
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: #ffffff;
+            white-space: nowrap;
+            text-shadow:
+                0 0 8px rgba(255, 255, 255, 0.9),
+                0 0 18px rgba(56, 232, 255, 0.9),
+                0 0 36px rgba(0, 136, 204, 0.75);
+            pointer-events: none;
+            z-index: 12;
+            transition: text-shadow 0.4s ease, color 0.4s ease;
+        }
+
+        /* === שכבות סיבוב עצמאיות === */
+        .rot-origin {
+            transform-box: view-box;
+            transform-origin: 250px 250px;
+        }
+
+        .spin-outer-slow {
+            animation: spinCW 38s linear infinite;
+        }
+
+        .spin-mid-ccw {
+            animation: spinCCW 22s linear infinite;
+        }
+
+        .spin-inner-cw {
+            animation: spinCW 16s linear infinite;
+        }
+
+        .spin-ticks-ccw {
+            animation: spinCCW 52s linear infinite;
+        }
+
+        .pulse-glow {
+            animation: corePulse 3.6s ease-in-out infinite;
+        }
+
+        /* === טבעות הדופק של המצב הפעיל (האזנה / דיבור) === */
+        .wave-ring {
+            position: absolute;
+            inset: 6%;
+            border-radius: 50%;
+            border: 1.5px solid rgba(56, 232, 255, 0.35);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* מצב: האזנה (Listening) */
+        .state-listening .core-svg {
+            filter: drop-shadow(0 0 28px rgba(45, 255, 179, 0.55));
+        }
+        .state-listening .jarvis-title {
+            text-shadow:
+                0 0 10px rgba(255, 255, 255, 1),
+                0 0 22px rgba(45, 255, 179, 0.95),
+                0 0 42px rgba(56, 232, 255, 0.7);
+        }
+        .state-listening .spin-outer-slow { animation-duration: 10s; }
+        .state-listening .spin-mid-ccw { animation-duration: 6s; }
+        .state-listening .wave-ring {
+            border-color: rgba(45, 255, 179, 0.65);
+            animation: rippleOut 1.6s ease-out infinite;
+        }
+        .state-listening .wave-ring.delay { animation-delay: 0.8s; }
+
+        /* מצב: חשיבה (Thinking) */
+        .state-thinking .core-svg {
+            filter: drop-shadow(0 0 30px rgba(255, 204, 0, 0.55));
+        }
+        .state-thinking .jarvis-title {
+            text-shadow:
+                0 0 10px rgba(255, 255, 255, 0.95),
+                0 0 22px rgba(255, 204, 0, 0.9),
+                0 0 40px rgba(255, 153, 0, 0.6);
+        }
+        .state-thinking .spin-outer-slow { animation-duration: 6s; }
+        .state-thinking .spin-mid-ccw { animation-duration: 3.8s; }
+        .state-thinking .spin-inner-cw { animation-duration: 2.6s; }
+        .state-thinking .amber-accent {
+            filter: drop-shadow(0 0 10px #ffcc00);
+        }
+
+        /* מצב: דיבור (Speaking) */
+        .state-speaking .core-svg {
+            filter: drop-shadow(0 0 32px rgba(56, 232, 255, 0.75));
+        }
+        .state-speaking .spin-mid-ccw { animation-duration: 7s; }
+        .state-speaking .wave-ring {
+            border-color: rgba(56, 232, 255, 0.75);
+            animation: rippleOut 1.1s ease-out infinite;
+        }
+        .state-speaking .wave-ring.delay { animation-delay: 0.55s; }
+
+        @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+        @keyframes corePulse {
+            0%, 100% { opacity: 0.78; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.015); }
+        }
+        @keyframes rippleOut {
+            0% { transform: scale(0.86); opacity: 0.85; }
+            100% { transform: scale(1.26); opacity: 0; }
+        }
+
+        /* === כתובית סטטוס מינימליסטית === */
+        .subtitle-line {
+            text-shadow: 0 0 14px rgba(56, 232, 255, 0.45);
+            min-height: 2.8rem;
+        }
+
+        /* === סרגל קלט תחתון (Floating Pill) === */
+        .floating-pill {
+            background: rgba(3, 14, 24, 0.72);
+            border: 1px solid rgba(56, 232, 255, 0.3);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 0 28px rgba(0, 136, 204, 0.18), inset 0 0 16px rgba(56, 232, 255, 0.04);
+        }
+
+        /* === מודל הגדרות זכוכיתי === */
+        .glass-modal {
+            background: rgba(4, 15, 26, 0.86);
+            border: 1px solid rgba(56, 232, 255, 0.35);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 0 40px rgba(0, 136, 204, 0.3);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-between py-6 px-4 relative">
+
+    <!-- רקע כהה-טורקיז עם קווי שרטוט עדינים -->
+    <div class="blueprint-bg"></div>
+    <svg class="schematic-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="#38e8ff" stroke-width="0.6" fill="none">
+            <!-- קווי הנדסה בצדדים -->
+            <path d="M 40 120 H 260 L 310 170 V 320" />
+            <path d="M 80 760 H 320 L 390 690" />
+            <path d="M 1400 140 H 1160 L 1110 190 V 340" />
+            <path d="M 1380 750 H 1120 L 1060 690" />
+            <!-- תרשימים עגולים זעירים בפינות -->
+            <circle cx="145" cy="210" r="46" stroke-dasharray="4 6" />
+            <circle cx="145" cy="210" r="26" />
+            <circle cx="1295" cy="680" r="54" stroke-dasharray="6 8" />
+            <rect x="90" y="640" width="90" height="58" opacity="0.5" />
+            <line x1="90" y1="658" x2="180" y2="658" opacity="0.5" />
+            <rect x="1220" y="100" width="110" height="72" opacity="0.5" />
+            <line x1="1220" y1="124" x2="1330" y2="124" opacity="0.5" />
+        </g>
+        <!-- סימני אלמנטים זעירים כמו ברקע התמונה -->
+        <g fill="#38e8ff" font-family="Orbitron, monospace" font-size="11" opacity="0.55">
+            <text x="1245" y="116">SYS.09 // CORE</text>
+            <text x="1235" y="148">Cu  Sc  Zn  Ta</text>
+            <text x="98" y="652">HUD.V4</text>
+            <text x="98" y="680">AT  NO  FE</text>
+        </g>
+    </svg>
+
+    <!-- כפתור הגדרות שקוף בפינה השמאלית העליונה -->
+    <button
+        id="openSettingsBtn"
+        class="fixed top-4 left-4 z-30 w-10 h-10 rounded-full border border-cyan-400/25 bg-slate-950/40 text-cyan-300/70 hover:text-cyan-200 hover:border-cyan-400/60 hover:bg-cyan-500/15 backdrop-blur-md flex items-center justify-center transition"
+        title="הגדרות API וקול"
+        aria-label="הגדרות"
+    >
+        <i class="fa-solid fa-gear text-sm"></i>
+    </button>
+
+    <!-- רווח עליון לאיזון מושלם במרכז -->
+    <div class="h-4 shrink-0"></div>
+
+    <!-- === מרכז המסך: ליבת J.A.R.V.I.S. ההולוגרפית + כתובית חיה === -->
+    <main class="flex flex-col items-center justify-center gap-6 z-10 w-full max-w-xl">
+
+        <!-- הליבה המרכזית (לחיצה מפעילה האזנה) -->
+        <div id="jarvisCore" class="core-stage" role="button" tabindex="0" aria-label="לחץ כדי לדבר עם ג'רוויס">
+            <!-- טבעות הדופק של האזנה/דיבור -->
+            <div class="wave-ring"></div>
+            <div class="wave-ring delay"></div>
+
+            <!-- SVG הולוגרפי מפורט התואם לתמונת ההשראה -->
+            <svg class="core-svg" viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="4.5" result="blur" />
+                        <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+                    <filter id="glowWhite" x="-30%" y="-30%" width="160%" height="160%">
+                        <feGaussianBlur stdDeviation="2.8" result="blur" />
+                        <feMerge>
+                            <feMergeNode in="blur" />
+                            <feMergeNode in="SourceGraphic" />
+                        </feMerge>
+                    </filter>
+                    <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#38e8ff" stop-opacity="0.22" />
+                        <stop offset="55%" stop-color="#0088cc" stop-opacity="0.08" />
+                        <stop offset="100%" stop-color="#02060a" stop-opacity="0" />
+                    </radialGradient>
+                </defs>
+
+                <!-- זוהר רך מרכזי -->
+                <circle cx="250" cy="250" r="195" fill="url(#centerGlow)" class="pulse-glow" />
+
+                <!-- שכבה 1: טבעת חיצונית עבה עם קשתות מקוטעות ושנתות -->
+                <g class="rot-origin spin-outer-slow" filter="url(#glowCyan)">
+                    <!-- מסגרת חיצונית דקה -->
+                    <circle cx="250" cy="250" r="218" fill="none" stroke="#38e8ff" stroke-width="1.4" stroke-opacity="0.55" />
+                    <!-- קשתות עבות בולטות -->
+                    <circle cx="250" cy="250" r="214" fill="none" stroke="#38e8ff" stroke-width="7" stroke-linecap="round" stroke-dasharray="140 190 95 210 110 240" opacity="0.88" />
+                    <!-- קטעי נקודות על הצד -->
+                    <circle cx="250" cy="250" r="206" fill="none" stroke="#38e8ff" stroke-width="2" stroke-dasharray="2 12" opacity="0.7" />
+                </g>
+
+                <!-- שכבה 2: טבעת שנתות טכניות (Ticks) מסביב -->
+                <g id="outerTicksLayer" class="rot-origin spin-ticks-ccw" opacity="0.78"></g>
+
+                <!-- שכבה 3: טבעת תכלת-כחולה עבה חצי-שקופה מסתובבת -->
+                <g class="rot-origin spin-mid-ccw">
+                    <circle cx="250" cy="250" r="176" fill="none" stroke="#0088cc" stroke-width="26" stroke-dasharray="285 110 210 95" opacity="0.46" />
+                    <circle cx="250" cy="250" r="176" fill="none" stroke="#38e8ff" stroke-width="18" stroke-dasharray="180 260 120 200" opacity="0.32" />
+                    <circle cx="250" cy="250" r="189" fill="none" stroke="#38e8ff" stroke-width="1.2" stroke-opacity="0.5" />
+                    <circle cx="250" cy="250" r="163" fill="none" stroke="#38e8ff" stroke-width="1.2" stroke-opacity="0.45" />
+                </g>
+
+                <!-- שכבה 4: הדגשת זהב/ענבר + נקודות צהובות כמו בתמונה -->
+                <g class="rot-origin spin-inner-cw amber-accent">
+                    <!-- קשת ענבר/צהובה דקה בחלק הפנימי -->
+                    <circle cx="250" cy="250" r="154" fill="none" stroke="#ffcc00" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="115 860" transform="rotate(148 250 250)" opacity="0.92" />
+                    <!-- נקודות חיווי צהובות בחלק העליון הפנימי -->
+                    <circle cx="205" cy="107" r="2.8" fill="#ffcc00" />
+                    <circle cx="226" cy="101" r="2.8" fill="#ffcc00" />
+                    <circle cx="250" cy="99" r="3" fill="#ffcc00" />
+                    <circle cx="274" cy="101" r="2.8" fill="#ffcc00" />
+                    <circle cx="295" cy="107" r="2.8" fill="#ffcc00" />
+                </g>
+
+                <!-- שכבה 5: טבעת לבנה דקה וזוהרת -->
+                <g filter="url(#glowWhite)">
+                    <circle cx="250" cy="250" r="136" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-opacity="0.95" />
+                    <circle cx="250" cy="250" r="130" fill="none" stroke="#38e8ff" stroke-width="1.5" stroke-dasharray="45 14 25 18" opacity="0.85" class="rot-origin spin-outer-slow" />
+                </g>
+
+                <!-- שכבה 6: רשת טכנית קונצנטרית עדינה מאחורי הטקסט -->
+                <g opacity="0.34" stroke="#38e8ff" fill="none">
+                    <circle cx="250" cy="250" r="108" stroke-width="0.8" />
+                    <circle cx="250" cy="250" r="88" stroke-width="0.7" stroke-dasharray="3 5" />
+                    <circle cx="250" cy="250" r="68" stroke-width="0.8" />
+                    <circle cx="250" cy="250" r="48" stroke-width="0.6" stroke-dasharray="2 4" />
+                    <!-- קווי צלב עדינים -->
+                    <line x1="142" y1="250" x2="358" y2="250" stroke-width="0.5" opacity="0.6" />
+                    <line x1="250" y1="142" x2="250" y2="358" stroke-width="0.5" opacity="0.6" />
+                    <g id="innerTicksLayer"></g>
+                </g>
+            </svg>
+
+            <!-- טקסט J.A.R.V.I.S. במרכז -->
+            <div class="jarvis-title">J.A.R.V.I.S.</div>
+        </div>
+
+        <!-- שורת כתובית / סטטוס יחידה ונקייה מתחת לליבה -->
+        <p id="subtitleText" class="subtitle-line text-center text-sm md:text-base font-light tracking-wide text-cyan-100/95 px-4 max-w-md leading-relaxed transition-all duration-300">
+            מוכן להאזנה...
+        </p>
+    </main>
+
+    <!-- === סרגל תחתון מינימלי (מיקרופון + שדה טקסט + שלח) === -->
+    <form id="commandForm" class="floating-pill rounded-full px-2.5 py-2 flex items-center gap-2 w-full max-w-md z-20 mb-1">
+        <!-- כפתור מיקרופון -->
+        <button
+            type="button"
+            id="micBtn"
+            class="w-10 h-10 shrink-0 rounded-full bg-cyan-500/15 border border-cyan-400/45 text-cyan-200 hover:bg-cyan-500/30 flex items-center justify-center transition"
+            aria-label="האזנה קולית"
+            title="דבר עם ג'רוויס"
+        >
+            <i id="micIcon" class="fa-solid fa-microphone text-sm"></i>
+        </button>
+
+        <!-- שדה קלט טקסטואלי -->
+        <input
+            id="commandInput"
+            type="text"
+            placeholder="דבר או הקלד פקודה..."
+            autocomplete="off"
+            class="flex-1 bg-transparent border-none outline-none text-sm text-cyan-50 placeholder-cyan-200/40 px-2"
+        >
+
+        <!-- כפתור שליחה -->
+        <button
+            type="submit"
+            class="w-10 h-10 shrink-0 rounded-full bg-gradient-to-l from-cyan-500/35 to-sky-600/35 border border-cyan-400/50 text-white hover:from-cyan-500/50 hover:to-sky-600/50 flex items-center justify-center transition"
+            aria-label="שלח פקודה"
+            title="שלח"
+        >
+            <i class="fa-solid fa-paper-plane text-xs"></i>
+        </button>
+    </form>
+
+    <!-- === חלונית הגדרות API וקול (אופציונלי) === -->
+    <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+        <div class="glass-modal rounded-3xl w-full max-w-md p-6 space-y-4">
+            <div class="flex items-center justify-between border-b border-cyan-400/20 pb-3">
+                <h2 class="text-base font-medium text-cyan-200 flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-cyan-400"></i>
+                    הגדרות ג'רוויס
+                </h2>
+                <button id="closeSettingsBtn" class="text-cyan-300/60 hover:text-white transition" aria-label="סגור">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-cyan-100/75 leading-relaxed bg-cyan-500/10 border border-cyan-400/20 rounded-xl p-3">
+                הכל עובד מיד גם <strong class="text-cyan-200">ללא מפתחות API</strong> באמצעות תשובות חכמות מובנות בעברית.
+                ניתן להדביק מפתחות למטה בכל עת כדי לשדרג ל-AI מתקדם ולקול של Fish Audio.
+            </p>
+
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs text-cyan-200/80 mb-1">Groq API Key (אופציונלי - מהיר)</label>
+                    <input id="groqKeyInput" type="password" placeholder="gsk_..." class="w-full bg-slate-950/75 border border-cyan-400/30 rounded-xl px-3 py-2 text-xs text-cyan-100 font-mono focus:outline-none focus:border-cyan-300">
+                </div>
+
+                <div>
+                    <label class="block text-xs text-cyan-200/80 mb-1">Gemini API Key (אופציונלי)</label>
+                    <input id="geminiKeyInput" type="password" placeholder="AIza..." class="w-full bg-slate-950/75 border border-cyan-400/30 rounded-xl px-3 py-2 text-xs text-cyan-100 font-mono focus:outline-none focus:border-cyan-300">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                        <label class="block text-[11px] text-cyan-200/80 mb-1">Fish Audio API Key</label>
+                        <input id="fishKeyInput" type="password" placeholder="אופציונלי" class="w-full bg-slate-950/75 border border-cyan-400/25 rounded-xl px-3 py-2 text-xs text-cyan-100 font-mono focus:outline-none focus:border-cyan-300">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-cyan-200/80 mb-1">Fish Voice ID</label>
+                        <input id="fishVoiceIdInput" type="text" placeholder="ID של הקול" class="w-full bg-slate-950/75 border border-cyan-400/25 rounded-xl px-3 py-2 text-xs text-cyan-100 font-mono focus:outline-none focus:border-cyan-300">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-3 border-t border-cyan-400/20">
+                <button id="cancelSettingsBtn" class="px-4 py-2 rounded-full text-xs text-cyan-200/80 hover:bg-cyan-500/10 transition">
+                    ביטול
+                </button>
+                <button id="saveSettingsBtn" class="px-5 py-2 rounded-full bg-cyan-500/25 border border-cyan-400/70 text-xs font-medium text-white hover:bg-cyan-500/40 transition">
+                    שמור
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ---------- בניית שנתות ה-SVG הטכניות באופן דינמי ---------- */
+        function buildCoreTicks() {
+            const outer = document.getElementById('outerTicksLayer');
+            const inner = document.getElementById('innerTicksLayer');
+            const ns = 'http://www.w3.org/2000/svg';
+
+            // 64 שנתות חיצוניות
+            for (let i = 0; i < 64; i++) {
+                const angle = (i / 64) * 360;
+                const isMajor = i % 4 === 0;
+                const line = document.createElementNS(ns, 'line');
+                line.setAttribute('x1', '250');
+                line.setAttribute('y1', isMajor ? '45' : '50');
+                line.setAttribute('x2', '250');
+                line.setAttribute('y2', isMajor ? '60' : '58');
+                line.setAttribute('stroke', isMajor ? '#38e8ff' : '#0088cc');
+                line.setAttribute('stroke-width', isMajor ? '1.8' : '1');
+                line.setAttribute('transform', `rotate(${angle} 250 250)`);
+                outer.appendChild(line);
+            }
+
+            // 36 שנתות פנימיות עדינות
+            for (let i = 0; i < 36; i++) {
+                const angle = (i / 36) * 360;
+                const line = document.createElementNS(ns, 'line');
+                line.setAttribute('x1', '250');
+                line.setAttribute('y1', '144');
+                line.setAttribute('x2', '250');
+                line.setAttribute('y2', i % 3 === 0 ? '156' : '151');
+                line.setAttribute('stroke', '#38e8ff');
+                line.setAttribute('stroke-width', '0.9');
+                line.setAttribute('transform', `rotate(${angle} 250 250)`);
+                inner.appendChild(line);
+            }
+        }
+
+        /* ---------- ניהול הגדרות שמורות ---------- */
+        const STORAGE_KEY = 'jarvis_minimal_settings_v1';
+        let config = {
+            groqKey: '',
+            geminiKey: '',
+            fishKey: '',
+            fishVoiceId: ''
+        };
+
+        function loadConfig() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (saved) config = { ...config, ...saved };
+            } catch (e) {}
+        }
+
+        /* ---------- אלמנטים ---------- */
+        const jarvisCore = document.getElementById('jarvisCore');
+        const subtitleText = document.getElementById('subtitleText');
+        const commandForm = document.getElementById('commandForm');
+        const commandInput = document.getElementById('commandInput');
+        const micBtn = document.getElementById('micBtn');
+        const micIcon = document.getElementById('micIcon');
+
+        const settingsModal = document.getElementById('settingsModal');
+        const openSettingsBtn = document.getElementById('openSettingsBtn');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const cancelSettingsBtn = document.getElementById('cancelSettingsBtn');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const groqKeyInput = document.getElementById('groqKeyInput');
+        const geminiKeyInput = document.getElementById('geminiKeyInput');
+        const fishKeyInput = document.getElementById('fishKeyInput');
+        const fishVoiceIdInput = document.getElementById('fishVoiceIdInput');
+
+        /* ---------- מצבי הליבה ---------- */
+        let isListening = false;
+        let recognition = null;
+        let currentAudio = null;
+
+        function setCoreState(state) {
+            jarvisCore.classList.remove('state-listening', 'state-thinking', 'state-speaking');
+            micBtn.classList.remove('border-emerald-400', 'text-emerald-300', 'bg-emerald-500/20');
+            micIcon.className = 'fa-solid fa-microphone text-sm';
+
+            if (state === 'listening') {
+                jarvisCore.classList.add('state-listening');
+                micBtn.classList.add('border-emerald-400', 'text-emerald-300', 'bg-emerald-500/20');
+                micIcon.className = 'fa-solid fa-waveform-lines text-sm';
+            } else if (state === 'thinking') {
+                jarvisCore.classList.add('state-thinking');
+            } else if (state === 'speaking') {
+                jarvisCore.classList.add('state-speaking');
+            }
+        }
+
+        function setSubtitle(text) {
+            subtitleText.textContent = text;
+        }
+
+        /* ---------- הקראת תשובה (Fish Audio אופציונלי / SpeechSynthesis fallback) ---------- */
+        async function speakText(text) {
+            // עצירת שמע קודם
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+
+            // אם הוגדרו מפתח ו-Voice ID של Fish Audio
+            if (config.fishKey && config.fishVoiceId) {
+                try {
+                    setCoreState('speaking');
+                    const res = await fetch('https://api.fish.audio/v1/tts', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${config.fishKey}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            text: text,
+                            reference_id: config.fishVoiceId,
+                            format: 'mp3'
+                        })
+                    });
+                    if (res.ok) {
+                        const blob = await res.blob();
+                        const url = URL.createObjectURL(blob);
+                        currentAudio = new Audio(url);
+                        currentAudio.onended = () => {
+                            URL.revokeObjectURL(url);
+                            setCoreState('idle');
+                        };
+                        currentAudio.onerror = () => setCoreState('idle');
+                        await currentAudio.play();
+                        return;
+                    }
+                } catch (err) {
+                    // במקרה של CORS / שגיאת רשת עוברים אוטומטית לקול הדפדפן
+                }
+            }
+
+            // ברירת מחדל: קול הדפדפן בעברית
+            if (!('speechSynthesis' in window)) {
+                setCoreState('idle');
+                return;
+            }
+            const clean = text.replace(/J\.A\.R\.V\.I\.S\.?/g, "ג'רוויס");
+            const utter = new SpeechSynthesisUtterance(clean);
+            utter.lang = 'he-IL';
+            utter.rate = 1.04;
+            utter.pitch = 0.94;
+            utter.onstart = () => setCoreState('speaking');
+            utter.onend = () => setCoreState('idle');
+            utter.onerror = () => setCoreState('idle');
+            window.speechSynthesis.speak(utter);
+        }
+
+        function respond(text) {
+            setSubtitle(text);
+            speakText(text);
+        }
+
+        /* ---------- זיהוי דיבור בעברית (Web Speech API) ---------- */
+        function initRecognition() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) return null;
+
+            const rec = new SpeechRec();
+            rec.lang = 'he-IL';
+            rec.interimResults = true;
+            rec.maxAlternatives = 1;
+
+            rec.onstart = () => {
+                isListening = true;
+                setCoreState('listening');
+                setSubtitle('מאזין...');
+            };
+
+            rec.onresult = (event) => {
+                let transcript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    transcript += event.results[i][0].transcript;
+                }
+                setSubtitle(transcript);
+                if (event.results[event.results.length - 1].isFinal) {
+                    handleCommand(transcript);
+                }
+            };
+
+            rec.onerror = (event) => {
+                isListening = false;
+                setCoreState('idle');
+                if (event.error === 'not-allowed') {
+                    setSubtitle('אין הרשאת מיקרופון בדפדפן.');
+                } else {
+                    setSubtitle('מוכן להאזנה...');
+                }
+            };
+
+            rec.onend = () => {
+                isListening = false;
+                if (jarvisCore.classList.contains('state-listening')) {
+                    setCoreState('idle');
+                }
+            };
+
+            return rec;
+        }
+
+        function toggleVoice() {
+            if (!recognition) recognition = initRecognition();
+            if (!recognition) {
+                respond('הדפדפן הזה לא תומך בזיהוי דיבור. אפשר להקליד לי למטה.');
+                return;
+            }
+            if (isListening) {
+                recognition.stop();
+            } else {
+                try {
+                    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                    recognition.start();
+                } catch (e) {}
+            }
+        }
+
+        /* ---------- מוח מקומי חכם בעברית (Fallback ללא API Key) ---------- */
+        function localBrain(raw) {
+            const text = raw.toLowerCase().trim();
+            const now = new Date();
+
+            if (/^(היי|שלום|אהלן|בוקר טוב|ערב טוב|מה קורה|מה נשמע|ג'רוויס|jarvis)/.test(text)) {
+                const replies = [
+                    'שלום דראקו. כל המערכות מוכנות לפקודתך.',
+                    'היי, אני מאזין. במה אוכל לעזור?',
+                    'אהלן דראקו. הליבה פעילה וערוכה לכל משימה.'
+                ];
+                return replies[Math.floor(Math.random() * replies.length)];
+            }
+
+            if (text.includes('מי אתה')) {
+                return "אני ג'רוויס, העוזר האישי והאינטליגנטי שלך. מוכן לסייע לך בקול או בטקסט.";
+            }
+
+            if (text.includes('שעה') || text.includes('תאריך') || text.includes('איזה יום')) {
+                const time = now.toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit' });
+                const date = now.toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem', weekday: 'long', day: 'numeric', month: 'long' });
+                return `השעה עכשיו ${time}, ${date}.`;
+            }
+
+            if (text.includes('סטטוס') || text.includes('מצב')) {
+                return 'כל המערכות תקינות ופועלות כרגיל. הליבה במצב אופטימלי.';
+            }
+
+            if (text.includes('בדיחה') || text.includes('תצחיק')) {
+                const jokes = [
+                    'למה מתכנתים אוהבים חושך? כי האור מושך באגים.',
+                    'שאלתי את השרת מה שלומו... הוא ענה: 200, הכל תקין.',
+                    'טוני סטארק ביקש שאהיה פחות ציני. עניתי לו שאשקול את זה בעדכון הבא.'
+                ];
+                return jokes[Math.floor(Math.random() * jokes.length)];
+            }
+
+            if (/^[\d\s+\-*/().]+$/.test(text) && /\d/.test(text) && /[+\-*/]/.test(text)) {
+                try {
+                    const result = Function(`"use strict"; return (${text})`)();
+                    if (Number.isFinite(result)) {
+                        return `התוצאה היא ${result}.`;
+                    }
+                } catch (e) {}
+            }
+
+            return 'קיבלתי. כרגע אני במצב מקומי בסיסי — לשיחה חופשית מלאה ניתן להזין מפתח Groq או Gemini בהגדרות.';
+        }
+
+        /* ---------- קריאה ל-AI חיצוני (Groq / Gemini) ---------- */
+        async function callExternalAI(prompt) {
+            const sysPrompt = "אתה J.A.R.V.I.S., עוזר AI קולי אלגנטי ושנון בסגנון איירון מן. ענה בעברית קצרה, טבעית וברורה (משפט או שניים).";
+
+            if (config.groqKey) {
+                const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${config.groqKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'llama-3.3-70b-versatile',
+                        messages: [
+                            { role: 'system', content: sysPrompt },
+                            { role: 'user', content: prompt }
+                        ],
+                        temperature: 0.7
+                    })
+                });
+                if (!res.ok) throw new Error('שגיאה בחיבור ל-Groq API');
+                const data = await res.json();
+                return data.choices?.[0]?.message?.content?.trim() || 'לא התקבלה תשובה.';
+            }
+
+            if (config.geminiKey) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(config.geminiKey)}`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [{ text: `${sysPrompt}\n\nשאלה: ${prompt}` }]
+                        }]
+                    })
+                });
+                if (!res.ok) throw new Error('שגיאה בחיבור ל-Gemini API');
+                const data = await res.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || 'לא התקבלה תשובה.';
+            }
+
+            return localBrain(prompt);
+        }
+
+        /* ---------- טיפול מרכזי בפקודה ---------- */
+        async function handleCommand(raw) {
+            const prompt = raw.trim();
+            if (!prompt) return;
+
+            setCoreState('thinking');
+            setSubtitle('חושב...');
+
+            try {
+                if (config.groqKey || config.geminiKey) {
+                    const reply = await callExternalAI(prompt);
+                    respond(reply);
+                } else {
+                    setTimeout(() => {
+                        respond(localBrain(prompt));
+                    }, 480);
+                }
+            } catch (err) {
+                respond('נתקלתי בשגיאה בחיבור ל-API. בדוק את המפתח בהגדרות.');
+            }
+        }
+
+        /* ---------- חיבור אירועים ---------- */
+        jarvisCore.addEventListener('click', toggleVoice);
+        jarvisCore.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') toggleVoice();
+        });
+        micBtn.addEventListener('click', toggleVoice);
+
+        commandForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = commandInput.value;
+            commandInput.value = '';
+            handleCommand(val);
+        });
+
+        /* מודל הגדרות */
+        function openSettings() {
+            groqKeyInput.value = config.groqKey;
+            geminiKeyInput.value = config.geminiKey;
+            fishKeyInput.value = config.fishKey;
+            fishVoiceIdInput.value = config.fishVoiceId;
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
+        }
+
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        }
+
+        openSettingsBtn.addEventListener('click', openSettings);
+        closeSettingsBtn.addEventListener('click', closeSettings);
+        cancelSettingsBtn.addEventListener('click', closeSettings);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+
+        saveSettingsBtn.addEventListener('click', () => {
+            config.groqKey = groqKeyInput.value.trim();
+            config.geminiKey = geminiKeyInput.value.trim();
+            config.fishKey = fishKeyInput.value.trim();
+            config.fishVoiceId = fishVoiceIdInput.value.trim();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+            closeSettings();
+            respond('ההגדרות נשמרו בהצלחה.');
+        });
+
+        /* ---------- אתחול ---------- */
+        buildCoreTicks();
+        loadConfig();
+    </script>
+</body>
+</html>
